@@ -89,6 +89,7 @@ def build_mime_message(
     body_html: str,
     attachment_path: Optional[str] = None,
     attachment_filename: Optional[str] = None,
+    attachment_bytes: Optional[bytes] = None,
 ) -> dict[str, str]:
     """Build a RFC-compliant multipart MIME email with plain text, HTML, and optional PDF attachment."""
     msg = MIMEMultipart("mixed")
@@ -101,15 +102,19 @@ def build_mime_message(
     alt.attach(MIMEText(body_html, "html", "utf-8"))
     msg.attach(alt)
 
-    if attachment_path:
+    pdf_bytes: Optional[bytes] = attachment_bytes
+    fname = attachment_filename or "resume.pdf"
+    if pdf_bytes is None and attachment_path:
         path = Path(attachment_path)
         if not path.exists():
             raise FileNotFoundError(f"Selected resume PDF not found on disk: {attachment_filename or path.name}")
         pdf_bytes = path.read_bytes()
+        fname = attachment_filename or path.name
+
+    if pdf_bytes:
         part = MIMEBase("application", "pdf")
         part.set_payload(pdf_bytes)
         encoders.encode_base64(part)
-        fname = attachment_filename or path.name
         part.add_header("Content-Disposition", "attachment", filename=fname)
         msg.attach(part)
 
@@ -127,6 +132,7 @@ def send_gmail_message(
     body_html: str,
     attachment_path: Optional[str] = None,
     attachment_filename: Optional[str] = None,
+    attachment_bytes: Optional[bytes] = None,
 ) -> dict[str, Any]:
     """Send an actual email via the official Gmail API using OAuth 2.0 refresh token."""
     if not settings.gmail_configured:
@@ -162,6 +168,7 @@ def send_gmail_message(
         body_html=body_html,
         attachment_path=attachment_path,
         attachment_filename=attachment_filename,
+        attachment_bytes=attachment_bytes,
     )
     result = service.users().messages().send(userId="me", body=mime_body).execute()
     return {

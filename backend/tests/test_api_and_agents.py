@@ -303,6 +303,23 @@ def test_mime_builder():
     assert "raw" in mime and len(mime["raw"]) > 40
 
 
+def test_resume_gridfs_persistence_after_disk_wipe(client):
+    """Simulate a Render container restart by deleting the local PDF file and verifying download & send still work."""
+    db = get_database()
+    resumes = list(db["resumes"].find({}))
+    assert len(resumes) == 2
+    for r in resumes:
+        assert r.get("gridfs_file_id"), "Resume must be stored in MongoDB GridFS"
+        p = Path(r["file_path"])
+        if p.exists():
+            p.unlink()
+
+    dl = client.get(f"/api/resumes/{resumes[0]['id']}/download")
+    assert dl.status_code == 200
+    assert dl.headers["content-type"] == "application/pdf"
+    assert dl.content.startswith(b"%PDF-")
+
+
 def test_dashboard_and_tracker_filters(client):
     stats = client.get("/api/dashboard/stats").json()
     assert stats["total_applications"] >= 2

@@ -20,10 +20,12 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    import re
+    safe_uri = re.sub(r"://([^:@/]+):([^@/]+)@", r"://\1:****@", settings.MONGODB_URI)
     logger.info(
         "Starting %s (MongoDB: %s / db=%s)",
         settings.APP_NAME,
-        settings.MONGODB_URI,
+        safe_uri,
         settings.MONGODB_DB_NAME,
     )
     db = get_database()

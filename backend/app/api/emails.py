@@ -25,6 +25,7 @@ from app.services.email_quality import (
     run_email_quality_checks,
 )
 from app.services.gmail_service import send_gmail_message
+from app.services.pdf_service import read_resume_bytes
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/applications", tags=["Email Drafts & Sending"])
@@ -308,6 +309,7 @@ def approve_and_send_email(
     )
 
     try:
+        resume_bytes = read_resume_bytes(db, resume)
         send_res = send_gmail_message(
             encrypted_refresh_token=account["encrypted_refresh_token"],
             sender_email=account["email_address"],
@@ -316,8 +318,8 @@ def approve_and_send_email(
             subject=subject,
             body_text=body_text,
             body_html=body_html,
-            attachment_path=resume["file_path"],
             attachment_filename=resume["filename"],
+            attachment_bytes=resume_bytes,
         )
     except Exception as exc:
         logger.exception("Gmail send failed for application %s", application_id)

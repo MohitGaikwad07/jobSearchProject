@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pymongo import ASCENDING, DESCENDING
 from pymongo.database import Database
 
@@ -14,9 +14,12 @@ from app.models.models import RESUMES, new_resume_doc
 from app.schemas.schemas import ResumeResponse
 from app.services.pdf_service import (
     delete_resume_file,
+    delete_resume_from_gridfs,
     extract_text_from_pdf_bytes,
     parse_resume_metadata,
+    read_resume_bytes,
     save_resume_file,
+    save_resume_to_gridfs,
 )
 
 router = APIRouter(prefix="/api/resumes", tags=["Resumes"])
@@ -62,15 +65,23 @@ async def upload_resume(
 
     metadata = parse_resume_metadata(extracted_text)
     stored_filename, dest_path, sha256_hash = save_resume_file(user["id"], rtype, file.filename or "resume.pdf", content)
+    gridfs_file_id = save_resume_to_gridfs(
+        db=db,
+        filename=file.filename or "resume.pdf",
+        content=content,
+        metadata={"user_id": user["id"], "resume_type": rtype, "sha256": sha256_hash},
+    )
 
     existing = db[RESUMES].find_one({"user_id": user["id"], "resume_type": rtype})
     if existing:
         delete_resume_file(existing.get("file_path", ""))
+        delete_resume_from_gridfs(db, existing.get("gridfs_file_id"))
         updates = {
             "label": RESUME_LABELS[rtype],
             "filename": file.filename or "resume.pdf",
             "stored_filename": stored_filename,
             "file_path": str(dest_path),
+            "gridfs_file_id": gridfs_file_id,
             "file_size_bytes": len(content),
             "page_count": page_count,
             "sha256_hash": sha256_hash,
@@ -89,6 +100,7 @@ async def upload_resume(
         filename=file.filename or "resume.pdf",
         stored_filename=stored_filename,
         file_path=str(dest_path),
+        gridfs_file_id=gridfs_file_id,
         file_size_bytes=len(content),
         page_count=page_count,
         sha256_hash=sha256_hash,
@@ -120,10 +132,16 @@ def download_resume(
     resume = db[RESUMES].find_one({"id": resume_id, "user_id": user["id"]})
     if not resume:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
-    path = Path(resume["file_path"])
-    if not path.exists():
+    try:
+        pdf_bytes = read_resume_bytes(db, resume)
+    except FileNotFoundError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume file missing from storage.")
-    return FileResponse(path=str(path), media_type="application/pdf", filename=resume["filename"])
+    safe_fname = (resume.get("filename") or "resume.pdf").replace('"', "")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{safe_fname}"'},
+    )
 
 
 @router.delete("/{resume_id}")
@@ -136,5 +154,6 @@ def delete_resume(
     if not resume:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found.")
     delete_resume_file(resume.get("file_path", ""))
+    delete_resume_from_gridfs(db, resume.get("gridfs_file_id"))
     db[RESUMES].delete_one({"id": resume_id})
     return {"deleted": True, "id": resume_id}

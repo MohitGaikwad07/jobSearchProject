@@ -156,3 +156,53 @@ def delete_resume_file(file_path: str) -> None:
             p.unlink()
     except Exception:
         pass
+
+
+def save_resume_to_gridfs(db, filename: str, content: bytes, metadata: dict[str, Any] | None = None) -> str:
+    """Persist PDF bytes permanently inside MongoDB GridFS (survives container restarts)."""
+    import gridfs
+
+    fs = gridfs.GridFS(db, collection="resumes_fs")
+    file_id = fs.put(
+        content,
+        filename=filename,
+        content_type="application/pdf",
+        metadata=metadata or {},
+    )
+    return str(file_id)
+
+
+def read_resume_bytes(db, resume_doc: dict[str, Any]) -> bytes:
+    """Read PDF bytes from MongoDB GridFS first (persistent), falling back to local disk."""
+    gridfs_id = resume_doc.get("gridfs_file_id")
+    if gridfs_id:
+        try:
+            import gridfs
+            from bson import ObjectId
+
+            fs = gridfs.GridFS(db, collection="resumes_fs")
+            grid_out = fs.get(ObjectId(gridfs_id))
+            return grid_out.read()
+        except Exception:
+            pass
+
+    file_path = resume_doc.get("file_path") or ""
+    if file_path:
+        p = Path(file_path)
+        if p.exists():
+            return p.read_bytes()
+
+    raise FileNotFoundError(f"Resume PDF not found in MongoDB GridFS or disk: {resume_doc.get('filename', 'resume.pdf')}")
+
+
+def delete_resume_from_gridfs(db, gridfs_file_id: str | None) -> None:
+    if not gridfs_file_id:
+        return
+    try:
+        import gridfs
+        from bson import ObjectId
+
+        fs = gridfs.GridFS(db, collection="resumes_fs")
+        fs.delete(ObjectId(gridfs_file_id))
+    except Exception:
+        pass

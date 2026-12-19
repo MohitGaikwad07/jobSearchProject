@@ -148,10 +148,22 @@ export default function NewApplication({ onRefreshStatus }) {
             Paste messy text from LinkedIn/Naukri/ChatGPT, upload multiple screenshots, or add career page URLs. Our 5-agent LangGraph pipeline extracts, scores both resumes, verifies HR email, and drafts your email.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span className="px-2 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-            Resumes Ready: {resumes.length}/2
-          </span>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {resumes.length > 0 ? (
+            resumes.map((r) => (
+              <span
+                key={r.id}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 font-medium"
+                title={r.filename}
+              >
+                ✓ {r.resume_type === 'ai' ? 'AI Resume' : 'Software Resume'}: {r.filename}
+              </span>
+            ))
+          ) : (
+            <span className="px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300">
+              No resumes uploaded yet (0/2)
+            </span>
+          )}
         </div>
       </div>
 

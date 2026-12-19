@@ -96,6 +96,7 @@ def new_resume_doc(
     sha256_hash: str,
     extracted_text: str,
     parsed_metadata: dict[str, Any],
+    gridfs_file_id: Optional[str] = None,
 ) -> dict[str, Any]:
     return {
         "id": resume_id,
@@ -105,6 +106,7 @@ def new_resume_doc(
         "filename": filename,
         "stored_filename": stored_filename,
         "file_path": file_path,
+        "gridfs_file_id": gridfs_file_id,
         "file_size_bytes": file_size_bytes,
         "page_count": page_count,
         "sha256_hash": sha256_hash,
