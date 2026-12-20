@@ -225,6 +225,7 @@ async def analyze_job_application(
         "linkedin_url": user.get("linkedin_url"),
         "github_url": user.get("github_url"),
         "leetcode_url": user.get("leetcode_url"),
+        "phone": user.get("phone"),
         "signature_template": user.get("signature_template"),
     }
 

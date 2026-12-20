@@ -203,6 +203,8 @@ def test_full_langgraph_workflow_ai_role(client):
     assert "https://www.linkedin.com/in/mohitgaikwad07/" in draft["body_text"]
     assert "https://github.com/MohitGaikwad07" in draft["body_text"]
     assert "https://leetcode.com/u/mohitgaikwad/" in draft["body_text"]
+    assert "8999957918" in draft["body_text"]
+    assert 'href="tel:8999957918"' in draft["body_html"]
     assert "<script>" not in draft["body_html"]
     assert '<a href="https://www.linkedin.com/in/mohitgaikwad07/"' in draft["body_html"]
     assert draft["quality_checks"]["passed"] is True

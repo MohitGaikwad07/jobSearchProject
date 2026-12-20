@@ -25,7 +25,8 @@ DEFAULT_SIGNATURE = (
     "MCA Candidate | BCA Graduate\n\n"
     "LinkedIn: https://www.linkedin.com/in/mohitgaikwad07/\n"
     "GitHub: https://github.com/MohitGaikwad07\n"
-    "LeetCode: https://leetcode.com/u/mohitgaikwad/"
+    "LeetCode: https://leetcode.com/u/mohitgaikwad/\n"
+    "Contact: 8999957918"
 )
 
 
@@ -44,6 +45,7 @@ def ensure_default_user(db: Database) -> dict[str, Any]:
         education_details=DEFAULT_EDUCATION_DETAILS,
         graduation_year=2027,
         headline="MCA Candidate | BCA Graduate",
+        phone="8999957918",
         location="India",
         skills=DEFAULT_SKILLS,
         linkedin_url="https://www.linkedin.com/in/mohitgaikwad07/",

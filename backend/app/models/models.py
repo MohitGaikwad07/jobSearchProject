@@ -24,7 +24,7 @@ def new_user_doc(
     education_details: Optional[list[dict[str, Any]]] = None,
     graduation_year: Optional[int] = 2027,
     headline: str = "MCA Candidate | BCA Graduate",
-    phone: str = "",
+    phone: str = "8999957918",
     location: str = "India",
     skills: Optional[list[str]] = None,
     linkedin_url: str = "https://www.linkedin.com/in/mohitgaikwad07/",

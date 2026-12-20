@@ -6,6 +6,7 @@ from typing import Any
 DEFAULT_LINKEDIN = "https://www.linkedin.com/in/mohitgaikwad07/"
 DEFAULT_GITHUB = "https://github.com/MohitGaikwad07"
 DEFAULT_LEETCODE = "https://leetcode.com/u/mohitgaikwad/"
+DEFAULT_PHONE = "8999957918"
 
 
 def _uget(user: Any, key: str, default: str = "") -> str:
@@ -21,11 +22,12 @@ def build_signature_text(user: Any) -> str:
     linkedin = _uget(user, "linkedin_url", DEFAULT_LINKEDIN)
     github = _uget(user, "github_url", DEFAULT_GITHUB)
     leetcode = _uget(user, "leetcode_url", DEFAULT_LEETCODE)
+    phone = _uget(user, "phone", DEFAULT_PHONE)
     name = _uget(user, "name", "Mohit Nilesh Gaikwad")
     headline = _uget(user, "headline", "MCA Candidate | BCA Graduate")
 
     if custom:
-        # Ensure all three links are always present even in a custom template
+        # Ensure all three links and contact number are always present even in a custom template
         sig = custom
         if linkedin and linkedin not in sig:
             sig += f"\nLinkedIn: {linkedin}"
@@ -33,6 +35,8 @@ def build_signature_text(user: Any) -> str:
             sig += f"\nGitHub: {github}"
         if leetcode and leetcode not in sig:
             sig += f"\nLeetCode: {leetcode}"
+        if phone and phone not in sig:
+            sig += f"\nContact: {phone}"
         return sig
 
     return (
@@ -41,7 +45,8 @@ def build_signature_text(user: Any) -> str:
         f"{headline}\n\n"
         f"LinkedIn: {linkedin}\n"
         f"GitHub: {github}\n"
-        f"LeetCode: {leetcode}"
+        f"LeetCode: {leetcode}\n"
+        f"Contact: {phone}"
     )
 
 
@@ -53,6 +58,7 @@ def render_safe_html_email(body_text: str, user: Any) -> str:
     linkedin = _uget(user, "linkedin_url", DEFAULT_LINKEDIN)
     github = _uget(user, "github_url", DEFAULT_GITHUB)
     leetcode = _uget(user, "leetcode_url", DEFAULT_LEETCODE)
+    phone = _uget(user, "phone", DEFAULT_PHONE)
 
     # Escape raw text completely to prevent HTML/XSS injection from untrusted job fields
     escaped = html.escape(body_text or "")
@@ -77,6 +83,12 @@ def render_safe_html_email(body_text: str, user: Any) -> str:
         f"LeetCode: <a href=\"{html.escape(leetcode)}\"",
         f"<strong>LeetCode:</strong> <a href=\"{html.escape(leetcode)}\"",
     )
+    if phone:
+        tel_href = re.sub(r"[^0-9+]", "", phone)
+        escaped = escaped.replace(
+            f"Contact: {html.escape(phone)}",
+            f'<strong>Contact:</strong> <a href="tel:{tel_href}" style="color:#4f46e5;text-decoration:none;">{html.escape(phone)}</a>',
+        )
 
     paragraphs = [p.strip() for p in re.split(r"\n{2,}", escaped) if p.strip()]
     html_paragraphs = [
@@ -94,11 +106,12 @@ def render_safe_html_email(body_text: str, user: Any) -> str:
 
 
 def ensure_signature_in_body(body_text: str, user: Any) -> str:
-    """Append the mandatory signature with clickable links if missing."""
+    """Append the mandatory signature with clickable links and contact number if missing."""
     text = (body_text or "").strip()
     linkedin = _uget(user, "linkedin_url", DEFAULT_LINKEDIN)
     github = _uget(user, "github_url", DEFAULT_GITHUB)
     leetcode = _uget(user, "leetcode_url", DEFAULT_LEETCODE)
+    phone = _uget(user, "phone", DEFAULT_PHONE)
 
     if "best regards" not in text.lower() and "sincerely" not in text.lower():
         return f"{text}\n\n{build_signature_text(user)}"
@@ -110,6 +123,8 @@ def ensure_signature_in_body(body_text: str, user: Any) -> str:
         additions.append(f"GitHub: {github}")
     if leetcode and leetcode not in text:
         additions.append(f"LeetCode: {leetcode}")
+    if phone and phone not in text:
+        additions.append(f"Contact: {phone}")
     if additions:
         text = text.rstrip() + "\n" + "\n".join(additions)
     return text
@@ -133,6 +148,7 @@ def run_email_quality_checks(
     linkedin = _uget(user, "linkedin_url", DEFAULT_LINKEDIN)
     github = _uget(user, "github_url", DEFAULT_GITHUB)
     leetcode = _uget(user, "leetcode_url", DEFAULT_LEETCODE)
+    phone = _uget(user, "phone", DEFAULT_PHONE)
 
     checks = {
         "has_company_name": bool(company_name and company_name.lower() in lower) if company_name else False,
@@ -145,6 +161,7 @@ def run_email_quality_checks(
         "has_linkedin": bool(linkedin and linkedin in (body_text or "")),
         "has_github": bool(github and github in (body_text or "")),
         "has_leetcode": bool(leetcode and leetcode in (body_text or "")),
+        "has_contact_number": bool(phone and phone in (body_text or "")),
         "has_signature": "best regards" in lower or "sincerely" in lower,
         "concise_word_count": 90 <= word_count <= 220,
     }
@@ -155,6 +172,7 @@ def run_email_quality_checks(
         checks["has_linkedin"],
         checks["has_github"],
         checks["has_leetcode"],
+        checks["has_contact_number"],
         checks["has_signature"],
     ])
     issues = [k for k, v in checks.items() if not v]
